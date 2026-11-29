@@ -188,7 +188,7 @@ async def message_handler(message: Message):
                 "❌ Musiqani aniqlashda xatolik yuz berdi."
             )
 
-    return
+        return
     if any(
         domain in text.lower()
         for domain in [
