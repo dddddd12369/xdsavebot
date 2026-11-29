@@ -101,24 +101,37 @@ async def settings_handler(message: Message):
     )
 
 
+
 @dp.message()
 async def message_handler(message: Message):
     text = message.text or ""
 
-    if text in [
+    if any(
+        domain in text.lower()
+        for domain in [
+            "tiktok.com/",
+            "vm.tiktok.com/",
+            "vt.tiktok.com/",
+        ]
+    ):
+        await message.answer(
+            "⏳ TikTok havolasi qabul qilindi!\n"
+            "Video yuklash funksiyasini tayyorlayapman."
+        )
+
+    elif text in [
         "📸 Instagram", "🎵 TikTok", "▶️ YouTube",
         "👻 Snapchat", "💗 Likee", "📌 Pinterest",
         "🔵 Facebook", "✈️ Telegram", "🧵 Threads",
     ]:
         await message.answer(
             f"{text} tanlandi.\n\n"
-            "Hozircha yuklab olish funksiyasi ulanmagan. "
-            "Keyingi bosqichda ushbu platformani ishga tushiramiz."
+            "Havolani yuboring."
         )
 
     elif text == "🎧 Musiqani aniqlash":
         await message.answer(
-            "🎧 Musiqani aniqlash funksiyasi keyingi bosqichda ulanadi."
+            "🎧 Musiqani aniqlash keyingi bosqichda ulanadi."
         )
 
     elif text == "👤 Mening fayllarim":
@@ -132,7 +145,6 @@ async def message_handler(message: Message):
             "Iltimos, menyudan kerakli platformani tanlang.",
             reply_markup=main_menu,
         )
-
 
 async def on_startup(bot: Bot):
     await bot.set_webhook(
