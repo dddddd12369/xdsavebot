@@ -122,7 +122,7 @@ async def settings_handler(message: Message):
 async def message_handler(message: Message):
     text = message.text or ""
 
-     if any(
+    if any(
         domain in text.lower()
         for domain in [
             "tiktok.com/",
