@@ -1,10 +1,15 @@
+
 import logging
 import os
 
 from aiohttp import web
 from aiogram import Bot, Dispatcher
-from aiogram.filters import CommandStart
-from aiogram.types import Message
+from aiogram.filters import Command, CommandStart
+from aiogram.types import (
+    Message,
+    ReplyKeyboardMarkup,
+    KeyboardButton,
+)
 from aiogram.webhook.aiohttp_server import (
     SimpleRequestHandler,
     setup_application,
@@ -18,14 +23,115 @@ logging.basicConfig(level=logging.INFO)
 
 dp = Dispatcher()
 
+platforms = [
+    ["📸 Instagram", "🎵 TikTok"],
+    ["▶️ YouTube", "👻 Snapchat"],
+    ["💗 Likee", "📌 Pinterest"],
+    ["🔵 Facebook", "✈️ Telegram"],
+    ["🧵 Threads", "🎧 Musiqani aniqlash"],
+    ["👤 Mening fayllarim", "⚙️ Sozlamalar"],
+]
+
+main_menu = ReplyKeyboardMarkup(
+    keyboard=[
+        [KeyboardButton(text=item) for item in row]
+        for row in platforms
+    ],
+    resize_keyboard=True,
+    input_field_placeholder="Platformani tanlang..."
+)
 
 @dp.message(CommandStart())
 async def start_handler(message: Message):
     await message.answer(
-        "Assalomu alaykum! 👋\n"
-        "XD Save Bot xizmatiga xush kelibsiz!\n\n"
-        "Bot tez orada ishga tushadi."
+        "Assalomu alaykum! 👋\n\n"
+        "XD Save Bot xizmatiga xush kelibsiz!\n"
+        "Kerakli platformani tanlang:",
+        reply_markup=main_menu,
     )
+
+
+@dp.message(Command("menu"))
+async def menu_handler(message: Message):
+    await message.answer(
+        "Asosiy menyu:",
+        reply_markup=main_menu,
+    )
+
+
+@dp.message(Command("my"))
+async def my_handler(message: Message):
+    await message.answer(
+        "👤 Sizning fayllaringiz bo‘limi tez orada ishga tushadi."
+    )
+
+
+@dp.message(Command("playlist"))
+async def playlist_handler(message: Message):
+    await message.answer(
+        "🎵 Playlist bo‘limi tez orada ishga tushadi."
+    )
+
+
+@dp.message(Command("round"))
+async def round_handler(message: Message):
+    await message.answer(
+        "🔄 Dumaloq video tayyorlash funksiyasi tez orada ishga tushadi."
+    )
+
+
+@dp.message(Command("top"))
+async def top_handler(message: Message):
+    await message.answer(
+        "🏆 Top yuklamalar bo‘limi tez orada ishga tushadi."
+    )
+
+
+@dp.message(Command("new"))
+async def new_handler(message: Message):
+    await message.answer(
+        "🆕 Yangi imkoniyatlar tez orada qo‘shiladi."
+    )
+
+
+@dp.message(Command("settings"))
+async def settings_handler(message: Message):
+    await message.answer(
+        "⚙️ Sozlamalar bo‘limi tez orada ishga tushadi."
+    )
+
+
+@dp.message()
+async def message_handler(message: Message):
+    text = message.text or ""
+
+    if text in [
+        "📸 Instagram", "🎵 TikTok", "▶️ YouTube",
+        "👻 Snapchat", "💗 Likee", "📌 Pinterest",
+        "🔵 Facebook", "✈️ Telegram", "🧵 Threads",
+    ]:
+        await message.answer(
+            f"{text} tanlandi.\n\n"
+            "Hozircha yuklab olish funksiyasi ulanmagan. "
+            "Keyingi bosqichda ushbu platformani ishga tushiramiz."
+        )
+
+    elif text == "🎧 Musiqani aniqlash":
+        await message.answer(
+            "🎧 Musiqani aniqlash funksiyasi keyingi bosqichda ulanadi."
+        )
+
+    elif text == "👤 Mening fayllarim":
+        await my_handler(message)
+
+    elif text == "⚙️ Sozlamalar":
+        await settings_handler(message)
+
+    else:
+        await message.answer(
+            "Iltimos, menyudan kerakli platformani tanlang.",
+            reply_markup=main_menu,
+        )
 
 
 async def on_startup(bot: Bot):
@@ -33,7 +139,7 @@ async def on_startup(bot: Bot):
         url=f"{BASE_URL}/webhook",
         secret_token=WEBHOOK_SECRET,
     )
-    logging.info("Webhook muvaffaqiyatli ulandi")
+    logging.info("Webhook ulandi")
 
 
 async def health_check(request):
@@ -41,21 +147,14 @@ async def health_check(request):
 
 
 def main():
-    if not TOKEN:
-        raise ValueError("BOT_TOKEN topilmadi!")
-
-    if not BASE_URL:
-        raise ValueError("BASE_URL topilmadi!")
-
-    if not WEBHOOK_SECRET:
-        raise ValueError("WEBHOOK_SECRET topilmadi!")
+    if not TOKEN or not BASE_URL or not WEBHOOK_SECRET:
+        raise ValueError("BOT_TOKEN, BASE_URL yoki WEBHOOK_SECRET topilmadi!")
 
     bot = Bot(token=TOKEN)
 
     dp.startup.register(on_startup)
 
     app = web.Application()
-
     app.router.add_get("/", health_check)
 
     webhook_handler = SimpleRequestHandler(
@@ -63,18 +162,12 @@ def main():
         bot=bot,
         secret_token=WEBHOOK_SECRET,
     )
-
     webhook_handler.register(app, path="/webhook")
 
     setup_application(app, dp, bot=bot)
 
     port = int(os.getenv("PORT", "10000"))
-
-    web.run_app(
-        app,
-        host="0.0.0.0",
-        port=port,
-    )
+    web.run_app(app, host="0.0.0.0", port=port)
 
 
 if __name__ == "__main__":
