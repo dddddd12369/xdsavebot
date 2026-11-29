@@ -121,7 +121,51 @@ async def settings_handler(message: Message):
 @dp.message()
 async def message_handler(message: Message):
     text = message.text or ""
+    media = message.voice or message.audio or message.video or message.video_note
 
+    if media:
+        status = await message.answer("🎧 Musiqa aniqlanmoqda...")
+
+        try:
+            file_info = await message.bot.get_file(media.file_id)
+
+            with tempfile.TemporaryDirectory() as temp_dir:
+                audio_path = os.path.join(temp_dir, "audio_file")
+
+                await message.bot.download_file(
+                    file_info.file_path,
+                    destination=audio_path
+                )
+
+                async with Shazam() as shazam:
+                    result = await shazam.recognize(audio_path)
+
+                track = getattr(result, "track", None)
+
+                if track and track.title:
+                    title = track.title
+                    artist = track.subtitle or "Ijrochi aniqlanmadi"
+
+                    await message.answer(
+                        f"🎵 **Musiqa topildi!**\n\n"
+                        f"🎧 Qo‘shiq: {title}\n"
+                        f"👤 Ijrochi: {artist}",
+                        parse_mode="Markdown"
+                    )
+                else:
+                    await message.answer(
+                        "❌ Musiqa aniqlanmadi. Boshqa audio yuboring."
+                    )
+
+            await status.delete()
+
+        except Exception:
+            logging.exception("Shazam aniqlashda xatolik")
+            await status.edit_text(
+                "❌ Musiqani aniqlashda xatolik yuz berdi."
+            )
+
+        return
     if any(
         domain in text.lower()
         for domain in [
