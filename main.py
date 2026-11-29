@@ -11,7 +11,7 @@ from aiogram.webhook.aiohttp_server import (
 )
 
 TOKEN = os.getenv("BOT_TOKEN")
-BASE_URL = os.getenv("BASE_URL")
+BASE_URL = os.getenv("BASE_URL") or os.getenv("RENDER_EXTERNAL_URL")
 WEBHOOK_SECRET = os.getenv("WEBHOOK_SECRET")
 
 logging.basicConfig(level=logging.INFO)
