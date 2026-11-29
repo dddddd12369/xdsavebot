@@ -23,7 +23,7 @@ BASE_URL = os.getenv("BASE_URL") or os.getenv("RENDER_EXTERNAL_URL")
 WEBHOOK_SECRET = os.getenv("WEBHOOK_SECRET")
 
 logging.basicConfig(level=logging.INFO)
-async def download_tiktok(url: str, output_path: str):
+async def download_media(url: str, output_path: str):
     def download():
         options = {
             "format": "best[ext=mp4]/best",
@@ -128,15 +128,18 @@ async def message_handler(message: Message):
             "tiktok.com/",
             "vm.tiktok.com/",
             "vt.tiktok.com/",
+            "instagram.com/",
+            "youtube.com/",
+            "youtu.be/",
         ]
     ):
-        status = await message.answer("⏳ TikTok videosi yuklanmoqda...")
+        status = await message.answer("⏳ Video yuklanmoqda...")
 
         try:
             with tempfile.TemporaryDirectory() as temp_dir:
                 output_path = os.path.join(temp_dir, "video.mp4")
 
-                await download_tiktok(text.strip(), output_path)
+                await download_media(text.strip(), output_path)
 
                 if not os.path.exists(output_path):
                     raise FileNotFoundError("Video fayli topilmadi")
@@ -145,15 +148,16 @@ async def message_handler(message: Message):
 
                 await message.answer_video(
                     video=FSInputFile(output_path),
-                    caption="✅ TikTok videosi tayyor!"
+                    caption="✅ Video tayyor!"
                 )
 
             await status.delete()
 
         except Exception:
-            logging.exception("TikTok yuklashda xatolik")
+            logging.exception("Video yuklashda xatolik")
             await status.edit_text(
-                "❌ Videoni yuklab bo‘lmadi. Havolani tekshiring."
+                "❌ Videoni yuklab bo‘lmadi. "
+                "Havolani tekshiring yoki boshqa video yuboring."
             )
        
 
