@@ -1,7 +1,10 @@
 
 import logging
 import os
-
+import asyncio
+import tempfile
+from pathlib import Path
+import yt_dlp
 from aiohttp import web
 from aiogram import Bot, Dispatcher
 from aiogram.filters import Command, CommandStart
@@ -20,7 +23,20 @@ BASE_URL = os.getenv("BASE_URL") or os.getenv("RENDER_EXTERNAL_URL")
 WEBHOOK_SECRET = os.getenv("WEBHOOK_SECRET")
 
 logging.basicConfig(level=logging.INFO)
+async def download_tiktok(url: str, output_path: str):
+    def download():
+        options = {
+            "format": "best[ext=mp4]/best",
+            "outtmpl": output_path,
+            "noplaylist": True,
+            "quiet": True,
+            "no_warnings": True,
+        }
 
+        with yt_dlp.YoutubeDL(options) as ydl:
+            ydl.download([url])
+
+    await asyncio.to_thread(download)
 dp = Dispatcher()
 
 platforms = [
@@ -106,7 +122,7 @@ async def settings_handler(message: Message):
 async def message_handler(message: Message):
     text = message.text or ""
 
-    if any(
+     if any(
         domain in text.lower()
         for domain in [
             "tiktok.com/",
@@ -114,10 +130,32 @@ async def message_handler(message: Message):
             "vt.tiktok.com/",
         ]
     ):
-        await message.answer(
-            "⏳ TikTok havolasi qabul qilindi!\n"
-            "Video yuklash funksiyasini tayyorlayapman."
-        )
+        status = await message.answer("⏳ TikTok videosi yuklanmoqda...")
+
+        try:
+            with tempfile.TemporaryDirectory() as temp_dir:
+                output_path = os.path.join(temp_dir, "video.mp4")
+
+                await download_tiktok(text.strip(), output_path)
+
+                if not os.path.exists(output_path):
+                    raise FileNotFoundError("Video fayli topilmadi")
+
+                from aiogram.types import FSInputFile
+
+                await message.answer_video(
+                    video=FSInputFile(output_path),
+                    caption="✅ TikTok videosi tayyor!"
+                )
+
+            await status.delete()
+
+        except Exception:
+            logging.exception("TikTok yuklashda xatolik")
+            await status.edit_text(
+                "❌ Videoni yuklab bo‘lmadi. Havolani tekshiring."
+            )
+       
 
     elif text in [
         "📸 Instagram", "🎵 TikTok", "▶️ YouTube",
