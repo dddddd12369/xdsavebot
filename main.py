@@ -4,6 +4,7 @@ import os
 import asyncio
 import tempfile
 from pathlib import Path
+import subprocess
 import yt_dlp
 from aiohttp import web
 from aiogram import Bot, Dispatcher
@@ -23,6 +24,21 @@ BASE_URL = os.getenv("BASE_URL") or os.getenv("RENDER_EXTERNAL_URL")
 WEBHOOK_SECRET = os.getenv("WEBHOOK_SECRET")
 
 logging.basicConfig(level=logging.INFO)
+def extract_audio(video_path: str, audio_path: str):
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-y",
+            "-i", video_path,
+            "-vn",
+            "-ac", "1",
+            "-ar", "44100",
+            audio_path,
+        ],
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
 async def download_media(url: str, output_path: str):
     def download():
         options = {
@@ -121,7 +137,7 @@ async def settings_handler(message: Message):
 @dp.message()
 async def message_handler(message: Message):
     text = message.text or ""
-    media = message.voice or message.audio or message.video or message.video_note
+     media = message.voice or message.audio or message.video or message.video_note
 
     if media:
         status = await message.answer("🎧 Musiqa aniqlanmoqda...")
@@ -130,11 +146,18 @@ async def message_handler(message: Message):
             file_info = await message.bot.get_file(media.file_id)
 
             with tempfile.TemporaryDirectory() as temp_dir:
-                audio_path = os.path.join(temp_dir, "audio_file")
+                input_path = os.path.join(temp_dir, "input_media")
+                audio_path = os.path.join(temp_dir, "audio.mp3")
 
                 await message.bot.download_file(
                     file_info.file_path,
-                    destination=audio_path
+                    destination=input_path
+                )
+
+                await asyncio.to_thread(
+                    extract_audio,
+                    input_path,
+                    audio_path
                 )
 
                 async with Shazam() as shazam:
@@ -165,7 +188,7 @@ async def message_handler(message: Message):
                 "❌ Musiqani aniqlashda xatolik yuz berdi."
             )
 
-        return
+    return
     if any(
         domain in text.lower()
         for domain in [
