@@ -137,7 +137,7 @@ async def settings_handler(message: Message):
 @dp.message()
 async def message_handler(message: Message):
     text = message.text or ""
-     media = message.voice or message.audio or message.video or message.video_note
+    media = message.voice or message.audio or message.video or message.video_note
 
     if media:
         status = await message.answer("🎧 Musiqa aniqlanmoqda...")
